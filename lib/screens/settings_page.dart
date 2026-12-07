@@ -50,6 +50,7 @@ import 'package:musify/widgets/custom_bar.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
 import 'package:musify/widgets/section_header.dart';
 import 'package:musify/widgets/shapes/four_sided_cookie_shape.dart';
+import 'package:musify/widgets/tv/tv_focusable.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -80,7 +81,7 @@ class SettingsPage extends StatelessWidget {
       appBar: AppBar(title: Text(context.l10n!.settings)),
       body: SingleChildScrollView(
         padding: commonSingleChildScrollViewPadding,
-        child: isDesktopPlatform
+        child: isDesktopPlatform || isTvosPlatform
             ? Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 880),
@@ -319,7 +320,8 @@ class SettingsPage extends StatelessWidget {
         ),
 
         _buildToolsSection(context),
-        _buildSponsorSection(context),
+        // Links open in a browser, which Apple TV does not have.
+        if (!isTvosPlatform) _buildSponsorSection(context),
       ],
     );
   }
@@ -409,78 +411,81 @@ class SettingsPage extends StatelessWidget {
             },
           ),
         ),
-        CustomBar(
-          context.l10n!.importSpotifyPlaylist,
-          FluentIcons.arrow_upload_24_regular,
-          onTap: () => context.push('/settings/import-spotify-playlist'),
-        ),
-        CustomBar(
-          context.l10n!.backupUserData,
-          FluentIcons.cloud_sync_24_regular,
-          onTap: () => _backupUserData(context),
-        ),
-        CustomBar(
-          context.l10n!.restoreUserData,
-          FluentIcons.cloud_add_24_regular,
-          onTap: () async {
-            var storageChanged = false;
-            try {
-              await LocalSyncService.instance.pauseForStorageRestore();
-              if (!context.mounted) return;
-              final result = await restoreData(
-                context,
-                onStorageChanged: (changed) => storageChanged = changed,
-              );
-              if (result.success) {
-                reloadSettingsFromStorage();
-                reloadSongLibraryStateFromStorage();
-                reloadPlaylistLibraryStateFromStorage();
-                reloadSearchHistoryFromStorage();
-                listeningStatsService.reload();
-                await audioHandler.setShuffleMode(
-                  shuffleNotifier.value
-                      ? AudioServiceShuffleMode.all
-                      : AudioServiceShuffleMode.none,
+        // These need a file picker, which Apple TV does not have.
+        if (!isTvosPlatform) ...[
+          CustomBar(
+            context.l10n!.importSpotifyPlaylist,
+            FluentIcons.arrow_upload_24_regular,
+            onTap: () => context.push('/settings/import-spotify-playlist'),
+          ),
+          CustomBar(
+            context.l10n!.backupUserData,
+            FluentIcons.cloud_sync_24_regular,
+            onTap: () => _backupUserData(context),
+          ),
+          CustomBar(
+            context.l10n!.restoreUserData,
+            FluentIcons.cloud_add_24_regular,
+            onTap: () async {
+              var storageChanged = false;
+              try {
+                await LocalSyncService.instance.pauseForStorageRestore();
+                if (!context.mounted) return;
+                final result = await restoreData(
+                  context,
+                  onStorageChanged: (changed) => storageChanged = changed,
                 );
-                await audioHandler.setRepeatMode(repeatNotifier.value);
-                themeMode = getThemeMode(themeModeSetting);
-                brightness = getBrightnessFromThemeMode(themeMode);
-                if (context.mounted) {
-                  await Musify.updateAppState(
-                    context,
-                    newThemeMode: themeMode,
-                    newLocale: languageSetting,
-                    newAccentColor: primaryColorSetting,
-                    useSystemColor: useSystemColor.value,
+                if (result.success) {
+                  reloadSettingsFromStorage();
+                  reloadSongLibraryStateFromStorage();
+                  reloadPlaylistLibraryStateFromStorage();
+                  reloadSearchHistoryFromStorage();
+                  listeningStatsService.reload();
+                  await audioHandler.setShuffleMode(
+                    shuffleNotifier.value
+                        ? AudioServiceShuffleMode.all
+                        : AudioServiceShuffleMode.none,
                   );
-                  NavigationManager.refreshRouter();
+                  await audioHandler.setRepeatMode(repeatNotifier.value);
+                  themeMode = getThemeMode(themeModeSetting);
+                  brightness = getBrightnessFromThemeMode(themeMode);
+                  if (context.mounted) {
+                    await Musify.updateAppState(
+                      context,
+                      newThemeMode: themeMode,
+                      newLocale: languageSetting,
+                      newAccentColor: primaryColorSetting,
+                      useSystemColor: useSystemColor.value,
+                    );
+                    NavigationManager.refreshRouter();
+                  }
                 }
-              }
-              if (context.mounted) {
-                showToast(
-                  context,
-                  result.message,
-                  icon: result.success
-                      ? null
-                      : FluentIcons.error_circle_24_regular,
+                if (context.mounted) {
+                  showToast(
+                    context,
+                    result.message,
+                    icon: result.success
+                        ? null
+                        : FluentIcons.error_circle_24_regular,
+                  );
+                }
+              } catch (e, str) {
+                logger.log('Error restoring data', error: e, stackTrace: str);
+                if (context.mounted) {
+                  showToast(
+                    context,
+                    context.l10n!.error,
+                    icon: FluentIcons.error_circle_24_regular,
+                  );
+                }
+              } finally {
+                await LocalSyncService.instance.resumeAfterStorageRestore(
+                  storageChanged: storageChanged,
                 );
               }
-            } catch (e, str) {
-              logger.log('Error restoring data', error: e, stackTrace: str);
-              if (context.mounted) {
-                showToast(
-                  context,
-                  context.l10n!.error,
-                  icon: FluentIcons.error_circle_24_regular,
-                );
-              }
-            } finally {
-              await LocalSyncService.instance.resumeAfterStorageRestore(
-                storageChanged: storageChanged,
-              );
-            }
-          },
-        ),
+            },
+          ),
+        ],
         if (!isFdroidBuild && isAndroidPlatform)
           CustomBar(
             context.l10n!.downloadAppUpdate,
@@ -558,13 +563,14 @@ class SettingsPage extends StatelessWidget {
           borderRadius: commonCustomBarRadiusFirst,
           onTap: () => NavigationManager.router.go('/settings/license'),
         ),
-        CustomBar(
-          context.l10n!.translate,
-          FluentIcons.translate_24_regular,
-          description: context.l10n!.translateDescription,
-          onTap: () =>
-              launchURL(Uri.parse('https://crowdin.com/project/musify')),
-        ),
+        if (!isTvosPlatform)
+          CustomBar(
+            context.l10n!.translate,
+            FluentIcons.translate_24_regular,
+            description: context.l10n!.translateDescription,
+            onTap: () =>
+                launchURL(Uri.parse('https://crowdin.com/project/musify')),
+          ),
         ValueListenableBuilder<int>(
           valueListenable: logger.logCount,
           builder: (context, logCount, _) => CustomBar(
@@ -661,26 +667,30 @@ class SettingsPage extends StatelessWidget {
             final color = availableColors[index];
             final isSelected = color == primaryColorSetting;
 
-            return GestureDetector(
+            return TvFocusable(
+              borderRadius: const BorderRadius.all(Radius.circular(999)),
               onTap: () => _selectAccentColor(context, color),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                decoration: BoxDecoration(
-                  color: color,
-                  shape: BoxShape.circle,
-                  border: isSelected
-                      ? Border.all(color: colorScheme.onSurface, width: 3)
+              child: GestureDetector(
+                onTap: () => _selectAccentColor(context, color),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                    border: isSelected
+                        ? Border.all(color: colorScheme.onSurface, width: 3)
+                        : null,
+                  ),
+                  child: isSelected
+                      ? Icon(
+                          FluentIcons.checkmark_20_filled,
+                          color: color.computeLuminance() > 0.5
+                              ? Colors.black
+                              : Colors.white,
+                          size: 24,
+                        )
                       : null,
                 ),
-                child: isSelected
-                    ? Icon(
-                        FluentIcons.checkmark_20_filled,
-                        color: color.computeLuminance() > 0.5
-                            ? Colors.black
-                            : Colors.white,
-                        size: 24,
-                      )
-                    : null,
               ),
             );
           },

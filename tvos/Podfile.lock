@@ -1,0 +1,31 @@
+PODS:
+  - audio_service_tvos (0.0.1)
+  - audio_session_tvos (0.0.1)
+  - just_audio_tvos (0.0.1)
+  - sqflite_tvos (0.0.3)
+
+DEPENDENCIES:
+  - audio_service_tvos (from `/Users/admin/Dev/musify-tvos/packages/audio_service_tvos/tvos`)
+  - audio_session_tvos (from `/Users/admin/Dev/musify-tvos/packages/audio_session_tvos/tvos`)
+  - just_audio_tvos (from `/Users/admin/Dev/musify-tvos/packages/just_audio_tvos/tvos`)
+  - sqflite_tvos (from `/Users/admin/.pub-cache/hosted/pub.dev/sqflite_tvos-0.0.3/tvos`)
+
+EXTERNAL SOURCES:
+  audio_service_tvos:
+    :path: "/Users/admin/Dev/musify-tvos/packages/audio_service_tvos/tvos"
+  audio_session_tvos:
+    :path: "/Users/admin/Dev/musify-tvos/packages/audio_session_tvos/tvos"
+  just_audio_tvos:
+    :path: "/Users/admin/Dev/musify-tvos/packages/just_audio_tvos/tvos"
+  sqflite_tvos:
+    :path: "/Users/admin/.pub-cache/hosted/pub.dev/sqflite_tvos-0.0.3/tvos"
+
+SPEC CHECKSUMS:
+  audio_service_tvos: 173c57ed66feecaf88879a8bc97aa44a56b082c5
+  audio_session_tvos: 89eeacd3f3f5c9783a2172959e928d5667f768b1
+  just_audio_tvos: d5540680ea887f57669eb428a959b12fbdf8e552
+  sqflite_tvos: 581e56ef282f553b5114bc4a764d26ea4e1b05f4
+
+PODFILE CHECKSUM: 6fa85034ea021a14485d8d5582494ad6d457cdf4
+
+COCOAPODS: 1.17.0

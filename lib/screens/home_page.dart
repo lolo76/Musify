@@ -38,6 +38,7 @@ import 'package:musify/widgets/mini_player_bottom_space.dart';
 import 'package:musify/widgets/playlist_cube.dart';
 import 'package:musify/widgets/recommended_songs_section.dart';
 import 'package:musify/widgets/section_header.dart';
+import 'package:musify/widgets/tv/tv_focusable.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -185,9 +186,12 @@ class _HomePageState extends State<HomePage> {
         final playlist = playlists[index];
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: GestureDetector(
+          child: TvFocusable(
             onTap: () => context.push('/home/playlist/${playlist['ytid']}'),
-            child: PlaylistCube(playlist, size: height),
+            child: GestureDetector(
+              onTap: () => context.push('/home/playlist/${playlist['ytid']}'),
+              child: PlaylistCube(playlist, size: height),
+            ),
           ),
         );
       },

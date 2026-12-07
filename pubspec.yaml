@@ -14,7 +14,11 @@ environment:
 dependencies:
   app_links: ^7.2.2
   audio_service: ^0.18.19
+  audio_service_tvos:
+    path: ./packages/audio_service_tvos
   audio_session: ^0.2.4
+  audio_session_tvos:
+    path: ./packages/audio_session_tvos
   cached_network_image: ^4.0.7
   crypto: ^3.0.8
   cryptography: ^2.9.0
@@ -37,14 +41,19 @@ dependencies:
   just_audio: ^0.10.6
   just_audio_media_kit:
     path: ./packages/just_audio_media_kit
+  just_audio_tvos:
+    path: ./packages/just_audio_tvos
   material_ui: ^1.11.1
   media_kit_libs_linux: ^1.2.1
   media_kit_libs_windows_audio: ^1.0.9
   path_provider: ^2.1.6
+  # *_tvos: Apple TV (flutter-tvos) implementations of plugins with native code.
+  path_provider_tvos: ^0.0.3
   receive_sharing_intent:
     path: ./packages/receive_sharing_intent
   rxdart: ^0.28.0
   share_plus: ^13.3.1
+  sqflite_tvos: ^0.0.3
   url_launcher: ^6.3.3
   youtube_explode_dart:
     path: ./packages/youtube_explode_dart

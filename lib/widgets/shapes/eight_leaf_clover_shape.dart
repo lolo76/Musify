@@ -20,6 +20,7 @@
  */
 
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/widgets/tv/tv_focusable.dart';
 
 class EightLeafClover extends StatelessWidget {
   const EightLeafClover({
@@ -37,14 +38,18 @@ class EightLeafClover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return TvFocusable(
+      borderRadius: const BorderRadius.all(Radius.circular(999)),
       onTap: onTap,
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: CustomPaint(
-          painter: _EightLeafCloverPainter(color),
-          child: Center(child: child),
+      child: GestureDetector(
+        onTap: onTap,
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: CustomPaint(
+            painter: _EightLeafCloverPainter(color),
+            child: Center(child: child),
+          ),
         ),
       ),
     );
