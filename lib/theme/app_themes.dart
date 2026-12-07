@@ -56,7 +56,9 @@ ThemeMode getThemeMode(int themeModeIndex) {
   return ThemeMode.system;
 }
 
-ThemeData getAppTheme(ColorScheme colorScheme) {
+/// [forTv] strengthens focus feedback for Apple TV, where the remote moves a
+/// focus highlight instead of the user touching the screen.
+ThemeData getAppTheme(ColorScheme colorScheme, {bool forTv = false}) {
   final base = colorScheme.brightness == Brightness.light
       ? ThemeData.light()
       : ThemeData.dark();
@@ -79,6 +81,9 @@ ThemeData getAppTheme(ColorScheme colorScheme) {
       : colorScheme;
 
   return ThemeData(
+    focusColor: forTv
+        ? effectiveColorScheme.primary.withValues(alpha: 0.32)
+        : null,
     scaffoldBackgroundColor: bgColor,
     colorScheme: effectiveColorScheme,
     cardColor: cardBgColor,

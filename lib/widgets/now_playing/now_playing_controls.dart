@@ -35,6 +35,7 @@ import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/widgets/now_playing/marquee_text_widget.dart';
 import 'package:musify/widgets/playback_icon_button.dart';
 import 'package:musify/widgets/position_slider.dart';
+import 'package:musify/widgets/tv/tv_focusable.dart';
 
 class NowPlayingControls extends StatelessWidget {
   const NowPlayingControls({
@@ -104,17 +105,23 @@ class NowPlayingControls extends StatelessWidget {
                   ),
                   SizedBox(height: spacing),
                   if (metadata.artist != null)
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
+                    TvFocusable(
                       onTap: canOpenArtist
                           ? () => _openArtistPage(context, metadata)
                           : null,
-                      onLongPress: () => _copyNowPlayingSong(context, metadata),
-                      child: MarqueeTextWidget(
-                        text: metadata.artist!,
-                        fontColor: colorScheme.onSurfaceVariant,
-                        fontSize: artistFontSize * fontScale,
-                        fontWeight: FontWeight.w500,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: canOpenArtist
+                            ? () => _openArtistPage(context, metadata)
+                            : null,
+                        onLongPress: () =>
+                            _copyNowPlayingSong(context, metadata),
+                        child: MarqueeTextWidget(
+                          text: metadata.artist!,
+                          fontColor: colorScheme.onSurfaceVariant,
+                          fontSize: artistFontSize * fontScale,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                 ],

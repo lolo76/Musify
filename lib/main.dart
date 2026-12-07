@@ -54,6 +54,7 @@ import 'package:musify/utilities/language_utils.dart';
 import 'package:musify/utilities/platform_utils.dart';
 import 'package:musify/utilities/playlist_utils.dart';
 import 'package:musify/utilities/sharing_intent.dart';
+import 'package:musify/widgets/tv/tv_focusable.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
@@ -289,8 +290,8 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
         ),
         child: MaterialApp.router(
           themeMode: themeMode,
-          darkTheme: getAppTheme(colorScheme),
-          theme: getAppTheme(colorScheme),
+          darkTheme: getAppTheme(colorScheme, forTv: isTvosPlatform),
+          theme: getAppTheme(colorScheme, forTv: isTvosPlatform),
           localizationsDelegates: [
             AppLocalizations.delegate,
             ...GlobalMaterialLocalizations.delegates,
@@ -298,6 +299,9 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
           supportedLocales: appSupportedLocales,
           locale: languageSetting,
           routerConfig: NavigationManager.router,
+          // Apple TV: 10-foot layout and remote-friendly focus.
+          builder: (context, child) =>
+              TvScaffoldScaler(child: child ?? const SizedBox.shrink()),
         ),
       );
     }
