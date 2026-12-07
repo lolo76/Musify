@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - 'feature/tvos'
+      - 'feature/apple-tv'
     paths:
       - 'lib/**'
       - 'packages/**'
@@ -14,6 +14,10 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: tvos-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   # flutter-tvos release pinned to the Flutter SDK used by Musify.

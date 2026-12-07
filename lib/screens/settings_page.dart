@@ -157,12 +157,7 @@ class SettingsPage extends StatelessWidget {
               onChanged: (value) => _togglePureBlack(context, value),
             ),
           ),
-<<<<<<< HEAD
         if (!isIosPlatform)
-=======
-        // Apple TV has no system accent colour to follow.
-        if (!isTvosPlatform)
->>>>>>> 58ce6ed (feat(tvos): remote focus navigation and 10-foot layout for Apple TV)
           CustomBar(
             context.l10n!.dynamicColor,
             FluentIcons.toggle_left_24_regular,
@@ -488,30 +483,10 @@ class SettingsPage extends StatelessWidget {
                   storageChanged: storageChanged,
                 );
               }
-<<<<<<< HEAD
-            } catch (e, str) {
-              logger.log('Error restoring data', error: e, stackTrace: str);
-              if (context.mounted) {
-                showToast(
-                  context,
-                  context.l10n!.error,
-                  icon: FluentIcons.error_circle_24_regular,
-                );
-              }
-            } finally {
-              await LocalSyncService.instance.resumeAfterStorageRestore(
-                storageChanged: storageChanged,
-              );
-            }
-          },
-        ),
-        if (!isFdroidBuild && isAndroidPlatform)
-=======
             },
           ),
         ],
-        if (!isFdroidBuild && isMobilePlatform)
->>>>>>> 58ce6ed (feat(tvos): remote focus navigation and 10-foot layout for Apple TV)
+        if (!isFdroidBuild && isAndroidPlatform)
           CustomBar(
             context.l10n!.downloadAppUpdate,
             FluentIcons.arrow_download_24_regular,
