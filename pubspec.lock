@@ -81,6 +81,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.1.3"
+  audio_service_tvos:
+    dependency: "direct main"
+    description:
+      path: "packages/audio_service_tvos"
+      relative: true
+    source: path
+    version: "0.0.1"
   audio_service_web:
     dependency: transitive
     description:
@@ -97,6 +104,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.2.4"
+  audio_session_tvos:
+    dependency: "direct main"
+    description:
+      path: "packages/audio_session_tvos"
+      relative: true
+    source: path
+    version: "0.0.1"
   boolean_selector:
     dependency: transitive
     description:
@@ -508,6 +522,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.6.0"
+  just_audio_tvos:
+    dependency: "direct main"
+    description:
+      path: "packages/just_audio_tvos"
+      relative: true
+    source: path
+    version: "0.0.1"
   just_audio_web:
     dependency: transitive
     description:
