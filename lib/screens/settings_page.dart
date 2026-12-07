@@ -156,15 +156,16 @@ class SettingsPage extends StatelessWidget {
               onChanged: (value) => _togglePureBlack(context, value),
             ),
           ),
-        CustomBar(
-          context.l10n!.dynamicColor,
-          FluentIcons.toggle_left_24_regular,
-          description: context.l10n!.dynamicColorDescription,
-          trailing: Switch(
-            value: useSystemColor.value,
-            onChanged: (value) => _toggleSystemColor(context, value),
+        if (!isIosPlatform)
+          CustomBar(
+            context.l10n!.dynamicColor,
+            FluentIcons.toggle_left_24_regular,
+            description: context.l10n!.dynamicColorDescription,
+            trailing: Switch(
+              value: useSystemColor.value,
+              onChanged: (value) => _toggleSystemColor(context, value),
+            ),
           ),
-        ),
 
         ValueListenableBuilder<bool>(
           valueListenable: showAudioQualityBadge,
@@ -233,7 +234,7 @@ class SettingsPage extends StatelessWidget {
               context.l10n!.offlineMode,
               FluentIcons.cloud_off_24_regular,
               description: context.l10n!.offlineModeDescription,
-              borderRadius: isOffline && isFdroidBuild
+              borderRadius: isOffline && (isFdroidBuild || isIosPlatform)
                   ? commonCustomBarRadiusLast
                   : BorderRadius.zero,
               trailing: Switch(
@@ -243,7 +244,7 @@ class SettingsPage extends StatelessWidget {
             );
           },
         ),
-        if (!isFdroidBuild && isMobilePlatform)
+        if (!isFdroidBuild && isAndroidPlatform)
           ValueListenableBuilder<bool?>(
             valueListenable: shouldWeCheckUpdates,
             builder: (_, value, __) {
@@ -480,7 +481,7 @@ class SettingsPage extends StatelessWidget {
             }
           },
         ),
-        if (!isFdroidBuild && isMobilePlatform)
+        if (!isFdroidBuild && isAndroidPlatform)
           CustomBar(
             context.l10n!.downloadAppUpdate,
             FluentIcons.arrow_download_24_regular,
