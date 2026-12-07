@@ -19,6 +19,8 @@
  *     please visit: https://github.com/gokadzev/Musify
  */
 
+import 'dart:async';
+
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -59,9 +61,29 @@ class _BottomNavigationPageState extends State<BottomNavigationPage> {
   final _railScope = FocusScopeNode(debugLabel: 'NavigationRail');
   final _pageScope = FocusScopeNode(debugLabel: 'ShellPage');
   final _miniPlayerScope = FocusScopeNode(debugLabel: 'MiniPlayer');
+  final _miniPlayerKey = GlobalKey();
+  StreamSubscription<bool>? _miniPlayerShownSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    if (isTvosPlatform) {
+      // The mini player appearing can cover the item that just started it.
+      _miniPlayerShownSubscription = _miniPlayerVisibilityStream
+          .where((visible) => visible)
+          // Wait for the mini player's grow animation to settle first.
+          .listen(
+            (_) => Future.delayed(
+              const Duration(milliseconds: 350),
+              _revealAboveMiniPlayer,
+            ),
+          );
+    }
+  }
 
   @override
   void dispose() {
+    _miniPlayerShownSubscription?.cancel();
     _railScope.dispose();
     _pageScope.dispose();
     _miniPlayerScope.dispose();
@@ -111,13 +133,59 @@ class _BottomNavigationPageState extends State<BottomNavigationPage> {
     _focusIn(_miniPlayerScope);
   }
 
+  /// The mini player floats over the page, but scrolling a newly focused item
+  /// into view only keeps it inside the viewport, which runs under the mini
+  /// player. Scroll further so the item stays visible above it.
+  void _revealAboveMiniPlayer() {
+    // After the frame: focus changes are applied asynchronously.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final focus = primaryFocus;
+      final focusContext = focus?.context;
+      final miniPlayer = _miniPlayerKey.currentContext?.findRenderObject();
+      if (focus == null ||
+          focusContext == null ||
+          miniPlayer is! RenderBox ||
+          !miniPlayer.hasSize ||
+          audioHandler.mediaItem.value == null) {
+        return;
+      }
+      // In the mini player's own coordinates, so the tvOS scaling cancels out.
+      final overlap = miniPlayer.globalToLocal(focus.rect.bottomLeft).dy + 8;
+      if (overlap <= 0) return;
+      // Skip shrink-wrapped inner lists (nothing to scroll) and use the first
+      // vertical ancestor that can actually move, e.g. the page's scroll view.
+      var scrollable = Scrollable.maybeOf(focusContext, axis: Axis.vertical);
+      while (scrollable != null &&
+          scrollable.position.maxScrollExtent <=
+              scrollable.position.minScrollExtent) {
+        scrollable = Scrollable.maybeOf(
+          scrollable.context,
+          axis: Axis.vertical,
+        );
+      }
+      final position = scrollable?.position;
+      if (position == null) return;
+      position.animateTo(
+        (position.pixels + overlap).clamp(
+          position.minScrollExtent,
+          position.maxScrollExtent,
+        ),
+        duration: const Duration(milliseconds: 150),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
   Widget _tvEdgeFocus({
     required Map<TraversalDirection, VoidCallback> edges,
     required Widget child,
+    VoidCallback? onMoved,
   }) {
     if (!isTvosPlatform) return child;
     return Actions(
-      actions: {DirectionalFocusIntent: _EdgeDirectionalFocusAction(edges)},
+      actions: {
+        DirectionalFocusIntent: _EdgeDirectionalFocusAction(edges, onMoved),
+      },
       child: child,
     );
   }
@@ -191,7 +259,9 @@ class _BottomNavigationPageState extends State<BottomNavigationPage> {
                             TraversalDirection.left: () => _focusRail(
                               _getCurrentIndex(items, isOfflineMode),
                             ),
+                            TraversalDirection.down: _focusMiniPlayer,
                           },
+                          onMoved: _revealAboveMiniPlayer,
                           child: StreamBuilder<bool>(
                             initialData: audioHandler.mediaItem.value != null,
                             stream: _miniPlayerVisibilityStream,
@@ -236,6 +306,7 @@ class _BottomNavigationPageState extends State<BottomNavigationPage> {
                                             _focusIn(_pageScope),
                                       },
                                       child: FocusScope(
+                                        key: _miniPlayerKey,
                                         node: _miniPlayerScope,
                                         child: const MiniPlayer(),
                                       ),
@@ -388,9 +459,10 @@ class _NavigationItem {
 /// callback for the pressed direction when nothing lies that way inside the
 /// current focus scope.
 class _EdgeDirectionalFocusAction extends Action<DirectionalFocusIntent> {
-  _EdgeDirectionalFocusAction(this.edges);
+  _EdgeDirectionalFocusAction(this.edges, [this.onMoved]);
 
   final Map<TraversalDirection, VoidCallback> edges;
+  final VoidCallback? onMoved;
 
   @override
   void invoke(DirectionalFocusIntent intent) {
@@ -400,6 +472,10 @@ class _EdgeDirectionalFocusAction extends Action<DirectionalFocusIntent> {
       return;
     }
     final moved = focus.focusInDirection(intent.direction);
-    if (!moved) edges[intent.direction]?.call();
+    if (moved) {
+      onMoved?.call();
+    } else {
+      edges[intent.direction]?.call();
+    }
   }
 }
