@@ -899,6 +899,51 @@ Future<Lyrics?> getSongLyricsResult(
   return result;
 }
 
+/// Points stored offline file paths at the current app directory.
+///
+/// iOS moves the app container to a new path on every update or reinstall,
+/// so the absolute paths saved when a song was downloaded stop resolving even
+/// though the files are still there.
+Future<void> rebaseOfflineSongPaths() async {
+  var changed = false;
+  final updatedOfflineSongs = <dynamic>[];
+
+  for (final song in userOfflineSongs.value) {
+    final ytid = song is Map ? song['ytid']?.toString() : null;
+    if (ytid == null || ytid.isEmpty) {
+      updatedOfflineSongs.add(song);
+      continue;
+    }
+
+    final updatedSong = Map<String, dynamic>.from(song as Map);
+    for (final (key, currentPath) in [
+      ('audioPath', FilePaths.getAudioPath(ytid)),
+      ('artworkPath', FilePaths.getArtworkPath(ytid)),
+    ]) {
+      final storedPath = updatedSong[key]?.toString();
+      if (storedPath == null ||
+          storedPath.isEmpty ||
+          storedPath == currentPath ||
+          await File(storedPath).exists() ||
+          !await File(currentPath).exists()) {
+        continue;
+      }
+      updatedSong[key] = currentPath;
+      changed = true;
+    }
+    updatedOfflineSongs.add(updatedSong);
+  }
+
+  if (!changed) return;
+
+  userOfflineSongs.value = updatedOfflineSongs;
+  await addOrUpdateData<List>(
+    'userNoBackup',
+    'offlineSongs',
+    updatedOfflineSongs,
+  );
+}
+
 Future<bool> makeSongOffline(dynamic song) async {
   try {
     final String? ytid = song['ytid'];

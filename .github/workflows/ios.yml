@@ -1,0 +1,61 @@
+name: iOS build
+
+on:
+  push:
+    branches:
+      - master
+      - 'feature/ios**'
+    paths-ignore:
+      - '**.md'
+      - 'fastlane/**'
+  pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'fastlane/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Resolve Flutter version
+        run: |
+          echo "FLUTTER_VERSION=$(sed -n 's/^  flutter: \^*//p' pubspec.yaml)" >> "$GITHUB_ENV"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter analyze
+
+      # Unsigned build: no Apple certificate is needed. The resulting IPA can be
+      # signed and installed with a tool such as Sideloadly or AltStore.
+      - name: Build iOS app (unsigned)
+        run: flutter build ios --release --no-codesign
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p build/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/
+          cd build/ipa
+          zip -qry ../Musify-ios-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Musify-ios-unsigned
+          path: build/Musify-ios-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14

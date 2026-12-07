@@ -34,6 +34,7 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/localization/app_localizations.dart';
 import 'package:musify/screens/local_sync_page.dart';
 import 'package:musify/services/audio_service.dart';
+import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/desktop_media_artwork.dart';
 import 'package:musify/services/io_service.dart';
@@ -146,7 +147,9 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
       showIncomingPairingDialog,
     );
 
-    if (isMobilePlatform) {
+    // The bundled receive_sharing_intent fork only registers on Android; on
+    // iOS shared links arrive through app_links instead.
+    if (isAndroidPlatform) {
       sharingIntentSubscription = ReceiveSharingIntent.getTextStream().listen(
         (String? value) async {
           await consumeYoutubeSharedTextIntent(
@@ -182,7 +185,9 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
       );
     }
 
-    if (!isFdroidBuild) {
+    // Releases only ship Android, Linux and Windows builds, so iOS has
+    // nothing to update to.
+    if (!isFdroidBuild && !isIosPlatform) {
       if (shouldWeCheckUpdates.value == true) {
         if (!isUpdateChecked && kReleaseMode) {
           SchedulerBinding.instance.addPostFrameCallback((_) {
@@ -257,41 +262,49 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
     final isDark = brightness == Brightness.dark;
     final iconBrightness = isDark ? Brightness.light : Brightness.dark;
 
-    return DynamicColorBuilder(
-      builder: (lightColorScheme, darkColorScheme) {
-        final selectedScheme = isDark ? darkColorScheme : lightColorScheme;
+    // dynamic_color has no Apple implementation: its platform call would
+    // throw MissingPluginException there, so build without system colors.
+    Widget buildApp(
+      ColorScheme? lightColorScheme,
+      ColorScheme? darkColorScheme,
+    ) {
+      final selectedScheme = isDark ? darkColorScheme : lightColorScheme;
 
-        final colorScheme = ColorScheme.fromSeed(
-          seedColor: useSystemColor.value && selectedScheme != null
-              ? selectedScheme.primary
-              : primaryColorSetting,
-          brightness: brightness,
-        );
+      final colorScheme = ColorScheme.fromSeed(
+        seedColor: useSystemColor.value && selectedScheme != null
+            ? selectedScheme.primary
+            : primaryColorSetting,
+        brightness: brightness,
+      );
 
-        return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: SystemUiOverlayStyle(
-            statusBarColor: Colors.transparent,
-            systemNavigationBarColor: Colors.transparent,
-            systemNavigationBarContrastEnforced: true,
-            statusBarBrightness: iconBrightness,
-            statusBarIconBrightness: iconBrightness,
-            systemNavigationBarIconBrightness: iconBrightness,
-          ),
-          child: MaterialApp.router(
-            themeMode: themeMode,
-            darkTheme: getAppTheme(colorScheme),
-            theme: getAppTheme(colorScheme),
-            localizationsDelegates: [
-              AppLocalizations.delegate,
-              ...GlobalMaterialLocalizations.delegates,
-            ],
-            supportedLocales: appSupportedLocales,
-            locale: languageSetting,
-            routerConfig: NavigationManager.router,
-          ),
-        );
-      },
-    );
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          systemNavigationBarColor: Colors.transparent,
+          systemNavigationBarContrastEnforced: true,
+          // iOS-only: the brightness of the bar background, not the icons.
+          statusBarBrightness: brightness,
+          statusBarIconBrightness: iconBrightness,
+          systemNavigationBarIconBrightness: iconBrightness,
+        ),
+        child: MaterialApp.router(
+          themeMode: themeMode,
+          darkTheme: getAppTheme(colorScheme),
+          theme: getAppTheme(colorScheme),
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: appSupportedLocales,
+          locale: languageSetting,
+          routerConfig: NavigationManager.router,
+        ),
+      );
+    }
+
+    if (isIosPlatform) return buildApp(null, null);
+
+    return DynamicColorBuilder(builder: buildApp);
   }
 }
 
@@ -319,6 +332,18 @@ Future<void> initialisation() async {
 
     // Nothing else removes cache entries nobody asks for again.
     unawaited(cleanupOldCacheEntries());
+
+    if (isIosPlatform) {
+      try {
+        await rebaseOfflineSongPaths();
+      } catch (e, stackTrace) {
+        logger.log(
+          'Could not update offline song paths',
+          error: e,
+          stackTrace: stackTrace,
+        );
+      }
+    }
 
     unawaited(() async {
       try {
