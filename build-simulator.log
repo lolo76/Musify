@@ -1,0 +1,6 @@
+Building a tvOS application in debug mode for arm64 target...     
+Dart data assets are disabled, so the build hooks in hive_ce_flutter, objective_c were not run.
+A package that generates assets for the platform it is built for — shader bundles and the like — will ship whatever its generated directory already held, which may be output from a build for another platform, or nothing; and a native library a package builds for `dart:ffi` is not built or installed, so calls into it fail.
+Turn them on with `flutter config --enable-dart-data-assets`.
+Xcode build done.
+Building a tvOS application in debug mode for arm64 target...       103.5s

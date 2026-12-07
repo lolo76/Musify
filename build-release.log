@@ -1,0 +1,14 @@
+Building a tvOS application in release mode for arm64 target...     
+Dart data assets are disabled, so the build hooks in hive_ce_flutter, objective_c were not run.
+A package that generates assets for the platform it is built for — shader bundles and the like — will ship whatever its generated directory already held, which may be output from a build for another platform, or nothing; and a native library a package builds for `dart:ffi` is not built or installed, so calls into it fail.
+Turn them on with `flutter config --enable-dart-data-assets`.
+Expected to find fonts for {packages/cupertino_icons/CupertinoIcons}, but found (MaterialIcons, packages/fluentui_system_icons/FluentSystemIcons-Regular, packages/fluentui_system_icons/FluentSystemIcons-Filled). This usually means you are referring to font families in an IconData class but not including them in the assets section of your pubspec.yaml, are missing the package that would include them, or are missing "uses-material-design: true".
+Font asset "MaterialIcons-Regular.otf" was tree-shaken, reducing it from 1645184 to 1740 bytes (99.9% reduction). Tree-shaking can be disabled by providing the --no-tree-shake-icons flag when building your app.
+Font asset "FluentSystemIcons-Filled.ttf" was tree-shaken, reducing it from 2148440 to 10284 bytes (99.5% reduction). Tree-shaking can be disabled by providing the --no-tree-shake-icons flag when building your app.
+Font asset "FluentSystemIcons-Regular.ttf" was tree-shaken, reducing it from 2435788 to 22252 bytes (99.1% reduction). Tree-shaking can be disabled by providing the --no-tree-shake-icons flag when building your app.
+Warning: no "Apple Distribution" certificate found, so the Flutter engine is being embedded unsigned.
+Local builds and internal TestFlight work, but App Store and external TestFlight submissions are rejected with ITMS-91065 ("Missing signature").
+This is the certificate you already need to upload to TestFlight at all — create it in Xcode (Settings > Accounts > Manage Certificates) or at https://developer.apple.com/account/resources/certificates, or set TVOS_ENGINE_SIGNING_IDENTITY to the identity to use. Set TVOS_ENGINE_SKIP_SIGNING=1 to silence this.
+Building without code signing (--no-codesign).
+Xcode build done.
+Building a tvOS application in release mode for arm64 target...       118.0s
